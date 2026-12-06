@@ -1,0 +1,271 @@
+[
+  {
+    "name": "Pemprov Jawa Tengah",
+    "url": "https://jatengprov.go.id/news/",
+    "type": "spa_generic",
+    "link_selector": "a[href*='/publik/'], a[href*='/berita/']",
+    "city_byline": "SEMARANG",
+    "default_labels": [
+      "Daerah",
+      "Jawa Tengah",
+      "Pemerintahan"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "PPID Pemprov Jawa Tengah",
+    "url": "https://ppid.jatengprov.go.id/wp-json/wp/v2/posts",
+    "type": "wp_json",
+    "city_byline": "SEMARANG",
+    "default_labels": [
+      "Daerah",
+      "Jawa Tengah",
+      "Pemerintahan"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Pemkab Sleman",
+    "url": "https://slemankab.go.id/wp-json/wp/v2/posts",
+    "type": "wp_json",
+    "city_byline": "SLEMAN",
+    "default_labels": [
+      "Daerah",
+      "Yogyakarta",
+      "Pemerintahan"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Pemkab Kudus",
+    "url": "https://kuduskab.go.id/",
+    "type": "html_generic",
+    "link_selector": "a[href*='/berita/']",
+    "city_byline": "KUDUS",
+    "default_labels": [
+      "Daerah",
+      "Jawa Tengah",
+      "Pemerintahan"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Pemkab Banyuwangi",
+    "url": "https://banyuwangikab.go.id/berita",
+    "type": "html_generic",
+    "link_selector": "a[href*='/berita/']",
+    "city_byline": "BANYUWANGI",
+    "default_labels": [
+      "Daerah",
+      "Jawa Timur",
+      "Pemerintahan"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Pemkot Bandung",
+    "url": "https://www.bandung.go.id/news",
+    "type": "html_generic",
+    "link_selector": "a[href*='/news/']",
+    "city_byline": "BANDUNG",
+    "default_labels": [
+      "Daerah",
+      "Jawa Barat",
+      "Pemerintahan"
+    ],
+    "enabled": false
+  },
+  {
+    "name": "Pemprov Jawa Barat",
+    "url": "https://jabarprov.go.id/berita",
+    "type": "spa_generic",
+    "link_selector": "a[href*='/berita/']",
+    "city_byline": "BANDUNG",
+    "default_labels": [
+      "Daerah",
+      "Jawa Barat",
+      "Pemerintahan"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Pemprov Bali",
+    "url": "https://www.baliprov.go.id/web/berita-terkini",
+    "type": "html_generic",
+    "link_selector": "a[href*='/berita']",
+    "city_byline": "DENPASAR",
+    "default_labels": [
+      "Daerah",
+      "Bali",
+      "Pemerintahan"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Pemprov Banten",
+    "url": "https://bantenprov.go.id/berita",
+    "type": "html_generic",
+    "link_selector": "a[href*='/berita/']",
+    "city_byline": "SERANG",
+    "default_labels": [
+      "Daerah",
+      "Banten",
+      "Pemerintahan"
+    ],
+    "enabled": false
+  },
+  {
+    "name": "Divisi Humas Polri",
+    "url": "https://humas.polri.go.id/news/all",
+    "type": "spa_generic",
+    "link_selector": "a[href*='/news/'], a[href*='/berita/']",
+    "city_byline": "JAKARTA",
+    "default_labels": [
+      "Nasional",
+      "Hukum & Kriminal",
+      "Kabar Kepolisian"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Sekretariat Presiden RI",
+    "url": "https://presidenri.go.id/",
+    "type": "spa_generic",
+    "link_selector": "a[href*='/berita-']",
+    "city_byline": "JAKARTA",
+    "default_labels": [
+      "Nasional",
+      "Pemerintahan",
+      "Presiden"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Kementerian Sekretariat Negara RI",
+    "url": "https://www.setneg.go.id/listcontent/listberita/berita_presiden_dan_pemerintah",
+    "type": "html_generic",
+    "link_selector": "a[href*='/baca/']",
+    "city_byline": "JAKARTA",
+    "default_labels": [
+      "Nasional",
+      "Pemerintahan",
+      "Presiden"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Kementerian Komdigi RI",
+    "url": "https://www.komdigi.go.id/berita/siaran-pers",
+    "type": "spa_generic",
+    "link_selector": "a[href*='/berita/siaran-pers/']",
+    "city_byline": "JAKARTA",
+    "default_labels": [
+      "Nasional",
+      "Pemerintahan",
+      "Teknologi"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Kementerian Keuangan RI",
+    "url": "https://www.kemenkeu.go.id/informasi-publik/publikasi/berita-utama",
+    "type": "spa_generic",
+    "link_selector": "a[href*='/berita-utama/'], a[href*='/publikasi/berita/']",
+    "city_byline": "JAKARTA",
+    "default_labels": [
+      "Nasional",
+      "Pemerintahan",
+      "Ekonomi"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Kementerian Ketenagakerjaan RI",
+    "url": "https://kemnaker.go.id/news/latest/all",
+    "type": "spa_kemnaker",
+    "city_byline": "JAKARTA",
+    "default_labels": [
+      "Nasional",
+      "Pemerintahan",
+      "Ketenagakerjaan"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Kementerian ESDM RI",
+    "url": "https://www.esdm.go.id/id/media-center/arsip-berita",
+    "type": "html_esdm",
+    "city_byline": "JAKARTA",
+    "default_labels": [
+      "Nasional",
+      "Pemerintahan",
+      "Energi"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Pemprov Sumatera Utara",
+    "url": "https://sumutprov.go.id/artikel",
+    "type": "html_generic",
+    "link_selector": "a[href*='/artikel/']",
+    "city_byline": "MEDAN",
+    "default_labels": [
+      "Daerah",
+      "Sumatera Utara",
+      "Pemerintahan"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Pemprov Sulawesi Selatan",
+    "url": "https://sulselprov.go.id/berita",
+    "type": "html_generic",
+    "link_selector": "a[href*='/berita/']",
+    "city_byline": "MAKASSAR",
+    "default_labels": [
+      "Daerah",
+      "Sulawesi Selatan",
+      "Pemerintahan"
+    ],
+    "enabled": false
+  },
+  {
+    "name": "Pemkot Surabaya",
+    "url": "https://www.surabaya.go.id/berita",
+    "type": "html_generic",
+    "link_selector": "a[href*='/berita/']",
+    "city_byline": "SURABAYA",
+    "default_labels": [
+      "Daerah",
+      "Jawa Timur",
+      "Pemerintahan"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "BMKG RI",
+    "url": "https://www.bmkg.go.id/berita/utama",
+    "type": "html_generic",
+    "link_selector": "a[href*='/berita/']",
+    "city_byline": "JAKARTA",
+    "default_labels": [
+      "Nasional",
+      "Pemerintahan",
+      "Cuaca & Kebencanaan"
+    ],
+    "enabled": true
+  },
+  {
+    "name": "Kementerian Perdagangan RI (Ditjen PDN)",
+    "url": "https://ditjenpdn.kemendag.go.id/berita",
+    "type": "html_generic",
+    "link_selector": "a[href*='/berita/']",
+    "city_byline": "JAKARTA",
+    "default_labels": [
+      "Nasional",
+      "Pemerintahan",
+      "Ekonomi"
+    ],
+    "enabled": true
+  }
+]

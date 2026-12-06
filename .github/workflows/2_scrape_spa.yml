@@ -1,0 +1,48 @@
+name: 2 - Scrape Situs SPA (Humas Polri, Kemnaker, Komdigi, dll)
+
+on:
+  schedule:
+    - cron: "5,25,45 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scrape-spa-job
+  cancel-in-progress: false
+
+jobs:
+  scrape_spa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - run: pip install -r requirements.txt
+
+      - name: Scrape Situs SPA -> raw_spa.json
+        run: python step1_scrape_only.py --group spa
+
+      - name: Auto Commit & Push raw_spa.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          [ -f raw_spa.json ] || echo "[]" > raw_spa.json
+          mkdir -p queued_images
+          git add -A raw_spa.json queued_images/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(spa): update raw_spa.json [skip ci]"
+            for i in 1 2 3; do
+              git pull --no-rebase -X ours --allow-unrelated-histories origin main && git push origin main && break
+              sleep 3
+            done
+          fi

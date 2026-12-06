@@ -1,0 +1,82 @@
+name: Pipeline GitHub Cloud (Scrape Terpisah -> Olah Ollama dengan Full Cache Tiap 15 Menit)
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-berita-fetch
+  cancel-in-progress: false
+
+jobs:
+  scrape_and_ollama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python + Cache pip
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Tahap 1A - Scrape Berita Mentah (H-0 & H-1) + Unduh Foto
+        id: scrape
+        run: |
+          python step1_scrape_only.py
+
+      - name: Cache Program & Model Ollama (~/.ollama + /usr/local/lib/ollama)
+        if: steps.scrape.outputs.has_raw == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.ollama
+            /usr/local/bin/ollama
+            /usr/local/lib/ollama
+          key: ollama-full-qwen2.5-3b-v1
+
+      - name: Tahap 1B - Nyalakan Ollama (dari Cache) & Olah raw_articles.json
+        if: steps.scrape.outputs.has_raw == 'true'
+        env:
+          OLLAMA_MODEL: "qwen2.5:3b"
+        run: |
+          if ! command -v ollama &> /dev/null; then
+            curl -fsSL https://ollama.com/install.sh | sh
+            sudo chown -R $USER:$USER /usr/local/bin/ollama /usr/local/lib/ollama || true
+          fi
+          nohup ollama serve > ollama.log 2>&1 &
+          sleep 5
+          if ! ollama list | grep -q "qwen2.5:3b"; then
+            ollama pull qwen2.5:3b
+          fi
+          python step1b_ollama_process.py
+
+      - name: Auto Commit & Push raw_articles.json + queue.json + history.db + queued_images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          [ -f raw_articles.json ] || echo "[]" > raw_articles.json
+          [ -f queue.json ] || echo "[]" > queue.json
+          mkdir -p queued_images
+          git add raw_articles.json queue.json history.db queued_images/ || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(bot): update data berita & antrean Ollama [skip ci]"
+            git pull --rebase origin main || true
+            git push origin main
+          else
+            echo "Tidak ada perubahan data."
+          fi

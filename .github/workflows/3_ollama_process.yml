@@ -1,0 +1,89 @@
+name: 3 - Olah Ollama ke Format Liputan Kabar Kota
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ollama-process-job
+  cancel-in-progress: false
+
+jobs:
+  ollama_process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cek apakah ada berita di file raw
+        id: check
+        run: |
+          python3 -c "
+          import json, os
+          count = 0
+          for p in ('raw_fast.json', 'raw_spa.json', 'raw_articles.json'):
+              if os.path.exists(p):
+                  try:
+                      count += len(json.load(open(p, encoding='utf-8')))
+                  except Exception:
+                      pass
+          print('Total raw menunggu:', count)
+          open(os.environ['GITHUB_OUTPUT'], 'a').write(f'has_raw={\"true\" if count > 0 else \"false\"}\n')
+          "
+
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.has_raw == 'true'
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        if: steps.check.outputs.has_raw == 'true'
+        run: pip install -r requirements.txt
+
+      - name: Cache Model Ollama (~/.ollama)
+        if: steps.check.outputs.has_raw == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama
+          key: ollama-qwen2.5-3b-v2
+
+      - name: Nyalakan Ollama & Olah ke queue.json
+        if: steps.check.outputs.has_raw == 'true'
+        env:
+          OLLAMA_MODEL: "qwen2.5:3b"
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve > ollama.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -sf http://localhost:11434/api/tags > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          if ! ollama list | grep -q "qwen2.5:3b"; then
+            ollama pull qwen2.5:3b
+          fi
+          python step1b_ollama_process.py || (cat ollama.log && exit 1)
+
+      - name: Auto Commit & Push queue.json + history.db
+        if: steps.check.outputs.has_raw == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          [ -f queue.json ] || echo "[]" > queue.json
+          git add -A raw_fast.json raw_spa.json raw_articles.json queue.json history.db
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(ollama): siap posting ke queue.json [skip ci]"
+            for i in 1 2 3; do
+              git pull --no-rebase -X ours --allow-unrelated-histories origin main && git push origin main && break
+              sleep 3
+            done
+          fi

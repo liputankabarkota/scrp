@@ -1,0 +1,48 @@
+name: 1 - Scrape Situs Cepat (WP-JSON & HTML)
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scrape-fast-job
+  cancel-in-progress: false
+
+jobs:
+  scrape_fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - run: pip install -r requirements.txt
+
+      - name: Scrape Situs Cepat -> raw_fast.json
+        run: python step1_scrape_only.py --group fast
+
+      - name: Auto Commit & Push raw_fast.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          [ -f raw_fast.json ] || echo "[]" > raw_fast.json
+          mkdir -p queued_images
+          git add -A raw_fast.json queued_images/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(fast): update raw_fast.json [skip ci]"
+            for i in 1 2 3; do
+              git pull --no-rebase -X ours --allow-unrelated-histories origin main && git push origin main && break
+              sleep 3
+            done
+          fi

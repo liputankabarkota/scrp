@@ -1,0 +1,27 @@
+name: Auto Berita PC 24 Jam (Ollama + Selenium)
+
+on:
+  schedule:
+    # Jalan otomatis setiap 3 jam (00:00, 03:00, 06:00, dst. UTC / +7 jam WIB)
+    - cron: "0 */3 * * *"
+  workflow_dispatch: # Bisa dipicu manual kapan saja dari web/HP di menu Actions GitHub
+
+jobs:
+  post-to-blogger:
+    runs-on: self-hosted
+
+    steps:
+      - name: Tarik pembaruan kode terbaru dari GitHub
+        uses: actions/checkout@v4
+        with:
+          clean: false # Penting: jangan hapus chrome_profile/ dan history.db lokal
+
+      - name: Pastikan dependensi Python terpasang
+        shell: cmd
+        run: |
+          pip install -r requirements.txt
+
+      - name: Jalankan Scraper + Ollama + Selenium Blogger
+        shell: cmd
+        run: |
+          python main.py
