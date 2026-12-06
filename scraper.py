@@ -242,6 +242,42 @@ def download_queued_image(image_url: Optional[str], referer: Optional[str] = Non
         return None
 
 
+
+def download_image_via_selenium(driver, image_url: Optional[str]) -> Optional[str]:
+    """Fallback unduh foto langsung dari browser Chrome aktif (lolos Cloudflare/WAF 403)."""
+    if not image_url or not image_url.startswith("http"):
+        return None
+    os.makedirs(config.QUEUED_IMAGES_DIR, exist_ok=True)
+    try:
+        b64_data = driver.execute_async_script(
+            """
+            const url = arguments[0];
+            const done = arguments[1];
+            fetch(url, {credentials: 'include'})
+              .then(r => r.blob())
+              .then(b => {
+                const reader = new FileReader();
+                reader.onloadend = () => done(reader.result);
+                reader.readAsDataURL(b);
+              })
+              .catch(() => done(null));
+            """,
+            image_url,
+        )
+        if b64_data and "," in b64_data:
+            import base64
+            raw_bytes = base64.b64decode(b64_data.split(",", 1)[1])
+            compressed_bytes, ext = _compress_image_under_100kb(raw_bytes)
+            filename = hashlib.md5(image_url.encode("utf-8")).hexdigest() + ext
+            abs_path = os.path.join(config.QUEUED_IMAGES_DIR, filename)
+            with open(abs_path, "wb") as f:
+                f.write(compressed_bytes)
+            return os.path.join("queued_images", filename).replace("\\", "/")
+    except Exception as e:
+        print(f"[WARN] Fallback foto Chrome gagal ({image_url}): {e}")
+    return None
+
+
 def _is_valid_photo_url(url: str) -> bool:
     if not url or url.startswith("data:"):
         return False
@@ -339,6 +375,23 @@ def _extract_article_body(soup: BeautifulSoup, article_title: str = "") -> str:
             seen.add(t)
             blocks.append(t)
 
+    # Jika hasil terlalu sedikit (< 3 paragraf atau < 450 karakter), cari di seluruh main/body
+    if len(blocks) < 3 or len("\n\n".join(blocks)) < 450:
+        root = soup.find("main") or soup.body or soup
+        fb_blocks = []
+        fb_seen = set()
+        for p_el in root.find_all("p"):
+            if p_el.find_parent(["nav", "footer", "header", "aside", "form"]):
+                continue
+            t = p_el.get_text(" ", strip=True)
+            if _is_stop_marker(t) and len(" ".join(fb_blocks)) > 300:
+                break
+            if len(t) > 40 and not _is_noise_line(t, article_title) and t not in fb_seen:
+                fb_seen.add(t)
+                fb_blocks.append(t)
+        if len("\n\n".join(fb_blocks)) > len("\n\n".join(blocks)):
+            blocks = fb_blocks
+
     if len("\n\n".join(blocks)) < 150:
         raw_text = container.get_text("\n", strip=True)
         lines = []
@@ -432,6 +485,8 @@ def scrape_spa_kemnaker(source: dict) -> List[NewsArticle]:
 
                 img_url = _extract_image_url(art_soup, "https://kemnaker.go.id")
                 q_img = download_queued_image(img_url, referer=article_url)
+                if not q_img and img_url:
+                    q_img = download_image_via_selenium(driver, img_url)
                 results.append(
                     NewsArticle(
                         title=title,
@@ -506,6 +561,8 @@ def scrape_spa_generic(source: dict) -> List[NewsArticle]:
 
                 img_url = _extract_image_url(art_soup, article_url)
                 q_img = download_queued_image(img_url, referer=article_url)
+                if not q_img and img_url:
+                    q_img = download_image_via_selenium(driver, img_url)
                 results.append(
                     NewsArticle(
                         title=title,

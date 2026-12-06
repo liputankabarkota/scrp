@@ -3,6 +3,12 @@ name: 3 - Olah Ollama ke Format Liputan Kabar Kota
 on:
   schedule:
     - cron: "*/10 * * * *"
+  workflow_run:
+    workflows:
+      - "1 - Scrape Situs Cepat (WP-JSON & HTML)"
+      - "2 - Scrape Situs SPA (Humas Polri, Kemnaker, Komdigi, dll)"
+    types:
+      - completed
   workflow_dispatch:
 
 permissions:
@@ -25,18 +31,19 @@ jobs:
       - name: Cek apakah ada berita di file raw
         id: check
         run: |
-          python3 -c "
+          python3 - << 'EOF'
           import json, os
           count = 0
-          for p in ('raw_fast.json', 'raw_spa.json', 'raw_articles.json'):
+          for p in ("raw_fast.json", "raw_spa.json", "raw_articles.json"):
               if os.path.exists(p):
                   try:
-                      count += len(json.load(open(p, encoding='utf-8')))
+                      count += len(json.load(open(p, encoding="utf-8")))
                   except Exception:
                       pass
-          print('Total raw menunggu:', count)
-          open(os.environ['GITHUB_OUTPUT'], 'a').write(f'has_raw={\"true\" if count > 0 else \"false\"}\n')
-          "
+          print("Total raw menunggu:", count)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"has_raw={'true' if count > 0 else 'false'}\n")
+          EOF
 
       - uses: actions/setup-python@v5
         if: steps.check.outputs.has_raw == 'true'

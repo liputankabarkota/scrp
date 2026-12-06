@@ -4,9 +4,40 @@ import random
 import time
 import config
 from blogger_poster import post_to_blogger
-from history_db import mark_as_processed
+from history_db import is_already_posted, mark_as_processed
 from queue_manager import load_queue, save_queue
 from scraper import download_queued_image, ensure_webp_under_100kb
+
+
+
+def check_ready_to_post(formatted: dict, local_img: str | None) -> tuple[bool, str]:
+    """Mengecek apakah artikel benar-benar siap tayang (judul, isi penuh >=3 paragraf & >=450 char, sumber, dan foto <100KB)."""
+    judul = (formatted.get("judul") or "").strip()
+    if len(judul) < 15:
+        return False, f"Judul terlalu pendek ({len(judul)} char)"
+
+    konten = formatted.get("konten_html") or ""
+    if "LIPUTAN KABAR KOTA" not in konten:
+        return False, "Format pembuka LIPUTAN KABAR KOTA tidak ditemukan"
+    if "<b>Sumber:</b>" not in konten:
+        return False, "Baris Sumber resmi tidak ditemukan"
+
+    p_count = konten.lower().count("<p>")
+    plain_text = re.sub(r"<[^>]+>", " ", konten)
+    plain_text = re.sub(r"\s+", " ", plain_text).strip()
+    if p_count < 3 or len(plain_text) < 450:
+        return False, f"Isi berita terlalu pendek/terpotong ({p_count} paragraf, {len(plain_text)} karakter)"
+
+    if not local_img or not os.path.exists(local_img):
+        return False, "Foto berita tidak tersedia"
+    fsize = os.path.getsize(local_img)
+    if fsize < 2048 or fsize > 100 * 1024:
+        return False, f"Ukuran foto tidak memenuhi syarat ({fsize // 1024} KB)"
+
+    if not formatted.get("label"):
+        return False, "Label kategori kosong"
+
+    return True, "OK"
 
 
 def run_pc_poster():
@@ -23,6 +54,10 @@ def run_pc_poster():
 
     for idx, item in enumerate(batch, start=1):
         formatted = dict(item["formatted"])
+        orig_chk = item.get("original_title", formatted.get("judul", ""))
+        if is_already_posted(item["source_url"], orig_chk):
+            print(f"[SKIP-DUP] Sudah pernah diposting sebelumnya: {orig_chk}")
+            continue
         orig_t = (item.get("original_title") or "").strip()
         if orig_t and orig_t.startswith(formatted.get("judul", "")) and len(formatted.get("judul", "")) < len(orig_t):
             formatted["judul"] = orig_t
@@ -44,6 +79,21 @@ def run_pc_poster():
 
         if local_img and os.path.exists(local_img):
             local_img = ensure_webp_under_100kb(local_img)
+            print(f"[FOTO] Siap diunggah: {local_img} ({os.path.getsize(local_img) // 1024} KB)")
+        else:
+            print(f"[WARN] Artikel ini tidak memiliki file foto lokal (image_url={item.get('image_url')})")
+
+        siap, alasan = check_ready_to_post(formatted, local_img)
+        if not siap:
+            print(f"[BELUM SIAP - TIDAK DIPOSTING] {formatted.get('judul', '-')}: {alasan}")
+            mark_as_processed(
+                url=source_url,
+                title=orig_chk,
+                source_name=item.get("source_name", ""),
+                published_date=item.get("published_date", ""),
+                blogger_status="SKIPPED_INCOMPLETE",
+            )
+            continue
 
         try:
             status = post_to_blogger(formatted, local_img)

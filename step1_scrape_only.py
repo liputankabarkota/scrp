@@ -37,18 +37,40 @@ def run_scrape_only(group: str = "all"):
 
     raw_path = _get_raw_path(group)
     raw_list = _load_raw(raw_path)
-    raw_urls = {x.get("url") for x in raw_list}
+
+    # Kumpulkan seluruh URL & judul dari raw_fast, raw_spa, raw_articles, dan queue.json agar 0% duplikat
+    seen_urls = set()
+    seen_titles = set()
+    for p in (
+        os.path.join(config.BASE_DIR, "raw_fast.json"),
+        os.path.join(config.BASE_DIR, "raw_spa.json"),
+        config.RAW_PATH,
+    ):
+        for x in _load_raw(p):
+            if x.get("url"):
+                seen_urls.add(x["url"])
+            if x.get("title"):
+                seen_titles.add(" ".join(x["title"].lower().split()))
+    for q in _load_raw(config.QUEUE_PATH):
+        if q.get("source_url"):
+            seen_urls.add(q["source_url"])
+        if q.get("original_title"):
+            seen_titles.add(" ".join(q["original_title"].lower().split()))
 
     articles = fetch_all_sources(sources, group=group)
     added = 0
 
     for art in articles:
+        norm_t = " ".join(art.title.lower().split())
         if (
             is_already_processed(art.url, art.title)
             or is_in_queue(art.url)
-            or art.url in raw_urls
+            or art.url in seen_urls
+            or norm_t in seen_titles
         ):
             continue
+        seen_urls.add(art.url)
+        seen_titles.add(norm_t)
 
         raw_list.append(
             {

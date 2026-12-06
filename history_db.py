@@ -46,6 +46,28 @@ def is_already_processed(url: str, title: str = "") -> bool:
         conn.close()
 
 
+def is_already_posted(url: str, title: str = "") -> bool:
+    conn = _connect()
+    try:
+        cur = conn.execute(
+            "SELECT 1 FROM posted_articles WHERE url = ? AND blogger_status IN ('PUBLISHED', 'DRAFT')",
+            (url,),
+        )
+        if cur.fetchone():
+            return True
+        if title:
+            th = _hash_title(title)
+            cur = conn.execute(
+                "SELECT 1 FROM posted_articles WHERE title_hash = ? AND blogger_status IN ('PUBLISHED', 'DRAFT')",
+                (th,),
+            )
+            if cur.fetchone():
+                return True
+        return False
+    finally:
+        conn.close()
+
+
 def mark_as_processed(
     url: str,
     title: str,

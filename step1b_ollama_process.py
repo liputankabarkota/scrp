@@ -64,6 +64,17 @@ def run_ollama_on_raw():
             city_byline=item.get("city_byline", "JAKARTA"),
             default_labels=item.get("default_labels", ["Nasional", "Pemerintahan"]),
         )
+        if len(art.body_text.strip()) < 350:
+            print(f"[SKIP-PENDEK] Isi berita terlalu pendek (<350 char), tidak dimasukkan antrean: {art.title}")
+            mark_as_processed(
+                url=art.url,
+                title=art.title,
+                source_name=art.source_name,
+                published_date=art.published_date.isoformat(),
+                blogger_status="SKIPPED_SHORT",
+            )
+            processed_urls.add(url)
+            continue
         print(f"[OLLAMA] Memformat: {art.title}")
         try:
             formatted = format_with_ollama(art)
